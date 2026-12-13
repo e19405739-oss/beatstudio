@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BeatStudio | Tarayıcı İçi Ritim Makinesi & Canlı Sentezleyici</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background: radial-gradient(circle at top, #1e1b4b 0%, #09090b 100%);
+            color: #f4f4f5;
+            min-height: 100vh;
+            padding: 20px 14px;
+        }
+
+        .container {
+            max-width: 1080px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+
+        .title-area h1 {
+            font-size: 1.9rem;
+            background: linear-gradient(90deg, #f43f5e, #a855f7, #38bdf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .title-area p {
+            color: #a1a1aa;
+            font-size: 0.86rem;
+            margin-top: 2px;
+        }
+
+        .transport-bar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            background: rgba(24, 24, 27, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 12px 16px;
+            border-radius: 16px;
+            margin-bottom: 16px;
+        }
+
+        .btn {
+            padding: 10px 18px;
+            border-radius: 10px;
+            border: none;
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: transform 0.15s, opacity 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn:active {
+            transform: scale(0.96);
+        }
+
+        .btn-play {
+            background: #10b981;
+            color: #022c22;
+        }
+
+        .btn-play.playing {
+            background: #f43f5e;
+            color: #fff;
+        }
+
+        .btn-sec {
+            background: rgba(255, 255, 255, 0.1);
+            color: #e4e4e7;
+        }
+
+        .btn-sec:hover {
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        .bpm-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #18181b;
+            padding: 8px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .bpm-control label {
+            font-size: 0.8rem;
+            color: #a1a1aa;
+            font-weight: 600;
+        }
+
+        .bpm-control input[type="range"] {
+            width: 110px;
+            accent-color: #a855f7;
+            cursor: pointer;
+        }
+
+        .bpm-val {
+            font-weight: 800;
+            color: #38bdf8;
+            min-width: 62px;
+            font-size: 0.9rem;
+        }
+
+        .preset-select {
+            padding: 9px 12px;
+            border-radius: 10px;
+            background: #18181b;
+            color: #f4f4f5;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            font-size: 0.88rem;
+            font-weight: 600;
+            outline: none;
+            cursor: pointer;
+        }
+
+        /* Spektrum Analizörü */
+        .visualizer-box {
+            background: rgba(9, 9, 11, 0.9);
+            border: 1px solid rgba(168, 85, 247, 0.3);
+            border-radius: 16px;
+            padding: 10px;
+            margin-bottom: 18px;
+            height: 92px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #scopeCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* 16 Adımlı Ritim Sıralayıcı */
+        .sequencer {
+            background: rgba(24, 24, 27, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 18px;
+            padding: 18px;
+            margin-bottom: 18px;
+            overflow-x: auto;
+        }
+
+        .seq-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+
+        .seq-header h2 {
+            font-size: 1.05rem;
+            color: #e4e4e7;
+        }
+
+        .track-row {
+            display: grid;
+            grid-template-columns: 120px repeat(16, minmax(34px, 1fr));
+            gap: 6px;
+            align-items: center;
+            margin-bottom: 8px;
+            min-width: 720px;
+        }
+
+        .track-label {
+            font-size: 0.84rem;
+            font-weight: 700;
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.06);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+        }
+
+        .track-label:hover {
+            background: rgba(255, 255, 255, 0.14);
+        }
+
+        .pad {
+            height: 38px;
+            border-radius: 8px;
+            background: #27272a;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            cursor: pointer;
+            transition: transform 0.1s, background 0.12s, box-shadow 0.12s;
+        }
+
+        .pad:nth-child(4n+2) {
+            border-left: 2px solid rgba(255, 255, 255, 0.22);
+        }
+
+        .pad.active[data-track="kick"] { background: #f43f5e; box-shadow: 0 0 12px rgba(244, 63, 94, 0.5); }
+        .pad.active[data-track="snare"] { background: #f59e0b; box-shadow: 0 0 12px rgba(245, 158, 11, 0.5); }
+        .pad.active[data-track="hihat"] { background: #38bdf8; box-shadow: 0 0 12px rgba(56, 189, 248, 0.5); }
+        .pad.active[data-track="clap"] { background: #a855f7; box-shadow: 0 0 12px rgba(168, 85, 247, 0.5); }
+        .pad.active[data-track="bass"] { background: #10b981; box-shadow: 0 0 12px rgba(16, 185, 129, 0.5); }
+
+        .pad.current {
+            outline: 2px solid #ffffff;
+            transform: scale(1.06);
+        }
+
+        /* Canlı Sentezleyici Klavye */
+        .synth-section {
+            background: rgba(24, 24, 27, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 18px;
+            padding: 18px;
+        }
+
+        .synth-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .synth-top h2 {
+            font-size: 1.05rem;
+        }
+
+        .wave-btns {
+            display: flex;
+            gap: 6px;
+        }
+
+        .wave-btn {
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: #18181b;
+            color: #a1a1aa;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .wave-btn.active {
+            background: #a855f7;
+            color: #fff;
+            border-color: #c084fc;
+        }
+
+        .piano-keys {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 8px;
+        }
+
+        .key {
+            height: 110px;
+            background: linear-gradient(180deg, #f4f4f5 0%, #d4d4d8 100%);
+            color: #18181b;
+            border-radius: 0 0 12px 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            padding-bottom: 10px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: transform 0.08s, background 0.1s;
+            box-shadow: 0 5px 0 #71717a;
+        }
+
+        .key:active, .key.pressed {
+            transform: translateY(4px);
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            color: #fff;
+            box-shadow: 0 1px 0 #0369a1;
+        }
+
+        .key span.kbd {
+            font-size: 0.72rem;
+            background: rgba(0, 0, 0, 0.12);
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-top: 4px;
+        }
+
+        footer {
+            text-align: center;
+            color: #71717a;
+            font-size: 0.8rem;
+            margin-top: 18px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="title-area">
+                <h1>BeatStudio — Canlı Ritim & Sentezleyici Stüdyosu</h1>
+                <p>Sıfır ses dosyası • Tüm davul, bas ve piyano sesleri Web Audio API ile gerçek zamanlı üretilir</p>
+            </div>
+        </header>
+
+        <div class="transport-bar">
+            <button id="play-btn" class="btn btn-play">▶ Başlat</button>
+            <button id="clear-btn" class="btn btn-sec">Temizle</button>
+
+            <div class="bpm-control">
+                <label for="bpm-slider">TEMPO</label>
+                <input type="range" id="bpm-slider" min="70" max="170" value="115">
+                <span class="bpm-val" id="bpm-val">115 BPM</span>
+            </div>
+
+            <select id="preset-select" class="preset-select">
+                <option value="hiphop">🔥 Ritim Şablonu: Hip-Hop Groove</option>
+                <option value="house">🎧 Ritim Şablonu: Deep House</option>
+                <option value="synthwave">🌆 Ritim Şablonu: 80s Synthwave</option>
+                <option value="empty">⬜ Boş Ritim Tahtası</option>
+            </select>
+        </div>
+
+        <div class="visualizer-box">
+            <canvas id="scopeCanvas"></canvas>
+        </div>
+
+        <section class="sequencer">
+            <div class="seq-header">
+                <h2>16 Adımlı Davul & Bas Sıralayıcı (Tıklayarak Ritim Yazın)</h2>
+            </div>
+            <div id="grid-container"></div>
+        </section>
+
+        <section class="synth-section">
+            <div class="synth-top">
+                <h2>🎹 Canlı Sentezleyici Klavye (Fare veya Klavye Tuşlarıyla Çalın)</h2>
+                <div class="wave-btns">
+                    <button class="wave-btn active" data-wave="sawtooth">Testere (Synth)</button>
+                    <button class="wave-btn" data-wave="triangle">Üçgen (Yumuşak)</button>
+                    <button class="wave-btn" data-wave="square">Kare (Retro 8-Bit)</button>
+                    <button class="wave-btn" data-wave="sine">Sinüs (Saf)</button>
+                </div>
+            </div>
+            <div class="piano-keys" id="piano-keys"></div>
+        </section>
+
+        <footer>
+            <p>Saf JavaScript & Web Audio API Sentez Motoru — Harici Kütüphane veya MP3 Dosyası Kullanılmamıştır</p>
+        </footer>
+    </div>
+
+    <script>
+        let audioCtx = null;
+        let analyser = null;
+        let masterGain = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 128;
+                masterGain = audioCtx.createGain();
+                masterGain.gain.value = 0.75;
+                masterGain.connect(analyser);
+                analyser.connect(audioCtx.destination);
+            }
+            if (audioCtx.state === "suspended") {
+                audioCtx.resume();
+            }
+        }
+
+        // Matematiksel Ses Sentezleyiciler (MP3 Yok)
+        function playKick(time) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(150, time);
+            osc.frequency.exponentialRampToValueAtTime(42, time + 0.14);
+
+            gain.gain.setValueAtTime(1.0, time);
+            gain.gain.exponentialRampToValueAtTime(0.001, time + 0.35);
+
+            osc.connect(gain);
+            gain.connect(masterGain);
+            osc.start(time);
+            osc.stop(time + 0.36);
+        }
+
+        function createNoiseBuffer() {
+            const bufferSize = audioCtx.sampleRate * 0.4;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+            return buffer;
+        }
+
+        function playSnare(time) {
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = createNoiseBuffer();
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = "highpass";
+            filter.frequency.value = 900;
+            const noiseGain = audioCtx.createGain();
+            noiseGain.gain.setValueAtTime(0.7, time);
+            noiseGain.gain.exponentialRampToValueAtTime(0.01, time + 0.2);
+
+            noise.connect(filter);
+            filter.connect(noiseGain);
+            noiseGain.connect(masterGain);
+            noise.start(time);
+            noise.stop(time + 0.21);
+
+            const osc = audioCtx.createOscillator();
+            const oscGain = audioCtx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(185, time);
+            osc.frequency.exponentialRampToValueAtTime(75, time + 0.1);
+            oscGain.gain.setValueAtTime(0.6, time);
+            oscGain.gain.exponentialRampToValueAtTime(0.01, time + 0.12);
+            osc.connect(oscGain);
+            oscGain.connect(masterGain);
+            osc.start(time);
+            osc.stop(time + 0.13);
+        }
+
+        function playHiHat(time) {
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = createNoiseBuffer();
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = "highpass";
+            filter.frequency.value = 6500;
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(0.32, time);
+            gain.gain.exponentialRampToValueAtTime(0.005, time + 0.065);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(masterGain);
+            noise.start(time);
+            noise.stop(time + 0.07);
+        }
+
+        function playClap(time) {
+            for (let i = 0; i < 3; i++) {
+                const start = time + i * 0.012;
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = createNoiseBuffer();
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = "bandpass";
+                filter.frequency.value = 1400;
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(0.45, start);
+                gain.gain.exponentialRampToValueAtTime(0.01, start + 0.14);
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(masterGain);
+                noise.start(start);
+                noise.stop(start + 0.15);
+            }
+        }
+
+        const bassNotes = [65.41, 65.41, 77.78, 65.41, 87.31, 87.31, 98.00, 77.78, 65.41, 65.41, 77.78, 65.41, 98.00, 87.31, 77.78, 58.27];
+        function playBass(time, step) {
+            const osc = audioCtx.createOscillator();
+            const filter = audioCtx.createBiquadFilter();
+            const gain = audioCtx.createGain();
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(bassNotes[step % bassNotes.length], time);
+
+            filter.type = "lowpass";
+            filter.frequency.setValueAtTime(420, time);
+            filter.frequency.exponentialRampToValueAtTime(110, time + 0.24);
+
+            gain.gain.setValueAtTime(0.45, time);
+            gain.gain.exponentialRampToValueAtTime(0.005, time + 0.26);
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(masterGain);
+            osc.start(time);
+            osc.stop(time + 0.27);
+        }
+
+        let currentWave = "sawtooth";
+        function playSynthNote(freq) {
+            initAudio();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const filter = audioCtx.createBiquadFilter();
+            const gain = audioCtx.createGain();
+
+            osc.type = currentWave;
+            osc.frequency.setValueAtTime(freq, now);
+
+            filter.type = "lowpass";
+            filter.frequency.setValueAtTime(2400, now);
+            filter.frequency.exponentialRampToValueAtTime(450, now + 0.45);
+
+            gain.gain.setValueAtTime(0.35, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(masterGain);
+            osc.start(now);
+            osc.stop(now + 0.56);
+        }
+
+        // 16 Adımlı Ritim Izgarası
+        const tracks = [
+            { id: "kick", name: "🥁 Kick", fn: (t) => playKick(t) },
+            { id: "snare", name: "🪘 Snare", fn: (t) => playSnare(t) },
+            { id: "hihat", name: "🔔 Hi-Hat", fn: (t) => playHiHat(t) },
+            { id: "clap", name: "👏 Clap", fn: (t) => playClap(t) },
+            { id: "bass", name: "🎸 Sub Bass", fn: (t, s) => playBass(t, s) }
+        ];
+
+        const presets = {
+            hiphop: {
+                bpm: 96,
+                kick:  [1,0,0,1, 0,0,1,0, 0,1,0,0, 1,0,0,0],
+                snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1],
+                hihat: [1,0,1,0, 1,0,1,1, 1,0,1,0, 1,0,1,1],
+                clap:  [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+                bass:  [1,0,0,1, 0,0,1,0, 0,1,0,0, 1,0,1,0]
+            },
+            house: {
+                bpm: 124,
+                kick:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
+                snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+                hihat: [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0],
+                clap:  [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1],
+                bass:  [0,0,1,0, 0,1,0,1, 0,0,1,0, 0,1,1,0]
+            },
+            synthwave: {
+                bpm: 112,
+                kick:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,1,0],
+                snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+                hihat: [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1],
+                clap:  [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+                bass:  [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1]
+            },
+            empty: {
+                bpm: 115,
+                kick:  Array(16).fill(0),
+                snare: Array(16).fill(0),
+                hihat: Array(16).fill(0),
+                clap:  Array(16).fill(0),
+                bass:  Array(16).fill(0)
+            }
+        };
+
+        let pattern = JSON.parse(JSON.stringify(presets.hiphop));
+        let bpm = pattern.bpm;
+        let isPlaying = false;
+        let currentStep = 0;
+        let timerId = null;
+
+        const gridContainer = document.getElementById("grid-container");
+        const bpmSlider = document.getElementById("bpm-slider");
+        const bpmVal = document.getElementById("bpm-val");
+        const playBtn = document.getElementById("play-btn");
+        const clearBtn = document.getElementById("clear-btn");
+        const presetSelect = document.getElementById("preset-select");
+
+        function buildGrid() {
+            gridContainer.innerHTML = "";
+            tracks.forEach(track => {
+                const row = document.createElement("div");
+                row.className = "track-row";
+
+                const label = document.createElement("div");
+                label.className = "track-label";
+                label.textContent = track.name;
+                label.title = "Sesi test etmek için tıklayın";
+                label.addEventListener("click", () => {
+                    initAudio();
+                    track.fn(audioCtx.currentTime, 0);
+                });
+                row.appendChild(label);
+
+                for (let step = 0; step < 16; step++) {
+                    const pad = document.createElement("div");
+                    pad.className = "pad" + (pattern[track.id][step] ? " active" : "");
+                    pad.dataset.track = track.id;
+                    pad.dataset.step = step;
+                    pad.addEventListener("click", () => {
+                        initAudio();
+                        pattern[track.id][step] = pattern[track.id][step] ? 0 : 1;
+                        pad.classList.toggle("active", Boolean(pattern[track.id][step]));
+                        if (pattern[track.id][step]) {
+                            track.fn(audioCtx.currentTime, step);
+                        }
+                    });
+                    row.appendChild(pad);
+                }
+
+                gridContainer.appendChild(row);
+            });
+        }
+
+        function stepTick() {
+            const pads = document.querySelectorAll(".pad");
+            pads.forEach(p => p.classList.toggle("current", Number(p.dataset.step) === currentStep));
+
+            const now = audioCtx.currentTime;
+            tracks.forEach(track => {
+                if (pattern[track.id][currentStep]) {
+                    track.fn(now, currentStep);
+                }
+            });
+
+            currentStep = (currentStep + 1) % 16;
+        }
+
+        function startSequencer() {
+            initAudio();
+            isPlaying = true;
+            playBtn.textContent = "⏹ Durdur";
+            playBtn.classList.add("playing");
+            currentStep = 0;
+            stepTick();
+            const intervalMs = (60 / bpm / 4) * 1000;
+            timerId = setInterval(stepTick, intervalMs);
+        }
+
+        function stopSequencer() {
+            isPlaying = false;
+            playBtn.textContent = "▶ Başlat";
+            playBtn.classList.remove("playing");
+            clearInterval(timerId);
+            document.querySelectorAll(".pad.current").forEach(p => p.classList.remove("current"));
+        }
+
+        playBtn.addEventListener("click", () => {
+            if (isPlaying) stopSequencer();
+            else startSequencer();
+        });
+
+        bpmSlider.addEventListener("input", () => {
+            bpm = Number(bpmSlider.value);
+            bpmVal.textContent = `${bpm} BPM`;
+            if (isPlaying) {
+                clearInterval(timerId);
+                const intervalMs = (60 / bpm / 4) * 1000;
+                timerId = setInterval(stepTick, intervalMs);
+            }
+        });
+
+        presetSelect.addEventListener("change", () => {
+            const selected = presets[presetSelect.value];
+            pattern = JSON.parse(JSON.stringify(selected));
+            bpm = selected.bpm;
+            bpmSlider.value = bpm;
+            bpmVal.textContent = `${bpm} BPM`;
+            buildGrid();
+            if (isPlaying) {
+                clearInterval(timerId);
+                timerId = setInterval(stepTick, (60 / bpm / 4) * 1000);
+            }
+        });
+
+        clearBtn.addEventListener("click", () => {
+            presetSelect.value = "empty";
+            pattern = JSON.parse(JSON.stringify(presets.empty));
+            buildGrid();
+        });
+
+        // Piyano Klavyesi (C4 - C5)
+        const notes = [
+            { note: "Do", kbd: "A", freq: 261.63 },
+            { note: "Re", kbd: "S", freq: 293.66 },
+            { note: "Mi", kbd: "D", freq: 329.63 },
+            { note: "Fa", kbd: "F", freq: 349.23 },
+            { note: "Sol", kbd: "G", freq: 392.00 },
+            { note: "La", kbd: "H", freq: 440.00 },
+            { note: "Si", kbd: "J", freq: 493.88 },
+            { note: "Do+", kbd: "K", freq: 523.25 }
+        ];
+
+        const pianoContainer = document.getElementById("piano-keys");
+        notes.forEach(n => {
+            const keyEl = document.createElement("div");
+            keyEl.className = "key";
+            keyEl.dataset.kbd = n.kbd.toLowerCase();
+            keyEl.innerHTML = `<span>${n.note}</span><span class="kbd">${n.kbd}</span>`;
+            keyEl.addEventListener("mousedown", () => {
+                playSynthNote(n.freq);
+                keyEl.classList.add("pressed");
+                setTimeout(() => keyEl.classList.remove("pressed"), 160);
+            });
+            pianoContainer.appendChild(keyEl);
+        });
+
+        window.addEventListener("keydown", (e) => {
+            if (e.repeat) return;
+            const found = notes.find(n => n.kbd.toLowerCase() === e.key.toLowerCase());
+            if (found) {
+                playSynthNote(found.freq);
+                const keyEl = document.querySelector(`.key[data-kbd="${found.kbd.toLowerCase()}"]`);
+                if (keyEl) {
+                    keyEl.classList.add("pressed");
+                    setTimeout(() => keyEl.classList.remove("pressed"), 160);
+                }
+            }
+        });
+
+        document.querySelectorAll(".wave-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                document.querySelectorAll(".wave-btn").forEach(b => b.classList.remove("active"));
+                btn.classList.add("active");
+                currentWave = btn.dataset.wave;
+            });
+        });
+
+        // Canlı Frekans Görselleştirici
+        const scopeCanvas = document.getElementById("scopeCanvas");
+        const sCtx = scopeCanvas.getContext("2d");
+
+        function drawVisualizer() {
+            const rect = scopeCanvas.parentElement.getBoundingClientRect();
+            scopeCanvas.width = rect.width;
+            scopeCanvas.height = rect.height;
+            sCtx.clearRect(0, 0, scopeCanvas.width, scopeCanvas.height);
+
+            if (!analyser) {
+                sCtx.fillStyle = "#52525b";
+                sCtx.font = "13px sans-serif";
+                sCtx.textAlign = "center";
+                sCtx.fillText("Ses dalgalarını görmek için 'Başlat'a basın veya piyano tuşlarına dokunun", scopeCanvas.width / 2, scopeCanvas.height / 2 + 4);
+                requestAnimationFrame(drawVisualizer);
+                return;
+            }
+
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+            analyser.getByteFrequencyData(dataArray);
+
+            const barWidth = (scopeCanvas.width / bufferLength) * 1.6;
+            let x = 0;
+
+            for (let i = 0; i < bufferLength; i++) {
+                const barHeight = (dataArray[i] / 255) * scopeCanvas.height;
+                const grad = sCtx.createLinearGradient(0, scopeCanvas.height, 0, 0);
+                grad.addColorStop(0, "#38bdf8");
+                grad.addColorStop(0.5, "#a855f7");
+                grad.addColorStop(1, "#f43f5e");
+
+                sCtx.fillStyle = grad;
+                sCtx.fillRect(x, scopeCanvas.height - barHeight, barWidth - 2, barHeight);
+                x += barWidth;
+            }
+
+            requestAnimationFrame(drawVisualizer);
+        }
+
+        bpmSlider.value = bpm;
+        bpmVal.textContent = `${bpm} BPM`;
+        buildGrid();
+        drawVisualizer();
+    </script>
+</body>
+</html>
